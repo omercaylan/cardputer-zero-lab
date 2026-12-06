@@ -90,9 +90,25 @@ successful. Follow the [installation and troubleshooting guide](docs/custom-laun
 
 ### Return to the original launcher
 
-Run this **on the Cardputer Zero over SSH**, as the same user who runs the
-launcher. The installation guide creates the `.original` backup on the device.
-This block checks that the backup exists before stopping the service.
+Use this procedure if you installed Zero Grid at the stock executable path
+and kept the `.original` backup.
+
+1. Open a terminal on your computer. Replace `DEVICE_USER` with the account
+   that runs the launcher and `DEVICE_IP` with your Cardputer's IP address.
+
+   ```bash
+   ssh DEVICE_USER@DEVICE_IP
+   ```
+
+2. Sign in and wait for the **Cardputer's shell prompt**. Paste the entire block
+   below into that SSH session, from the opening `(` through the final status
+   command, then press Enter. Use the README code block's copy button if your
+   chat or editor displays escaped characters such as `&#x20;`.
+3. If `sudo` asks for a password, enter the device account's password. The
+   terminal does not display characters as you type.
+
+The block checks the backup before stopping the launcher. It restores the
+original executable, removes the Zero Grid override and starts APPLaunch again.
 
 ```bash
 (
@@ -107,9 +123,13 @@ This block checks that the backup exists before stopping the service.
   sudo cp -a -- "$launcher.original" "$launcher"
   rm -f -- "$HOME/.config/systemd/user/APPLaunch.service.d/90-zero-grid.conf"
   systemctl --user daemon-reload
-)
-systemctl --user status APPLaunch.service --no-pager
+) && systemctl --user status APPLaunch.service --no-pager
 ```
+
+When the command finishes, look for **`active (running)`** in the status output
+and confirm that the original carousel is back on the LCD. No reboot is needed.
+If you see **`Original backup missing`**, the block exits before it stops the
+launcher.
 
 If you only used the old `~/.local/bin` override and never replaced the stock
 binary, [remove only that override](docs/custom-launcher/bugfixes/BUG-001-boot-splash-handover.md#recover-from-the-old-override-only-method).
