@@ -42,3 +42,6 @@ runpool*
 RUNPOOL-VERDICT.md
 council
 .workbuddy
+
+# Local Python environment
+/.venv/

@@ -13,7 +13,9 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <cstdlib>
 #include <string>
+#include <string_view>
 
 extern "C" {
 LV_FONT_DECLARE(launcher_montserrat_bold_latin_16)
@@ -266,6 +268,21 @@ void UILaunchPage::update_carousel_item(lv_obj_t *panel, lv_obj_t *label,
 
 void UILaunchPage::create_screen()
 {
+    if (grid_) return;
+#if defined(__linux__)
+    const char *layout = std::getenv("ZERO_HOME_LAYOUT");
+    if (layout && std::string_view(layout) == "grid") {
+        create_grid(content_container());
+        if (grid_) {
+            if (LV_EVENT_KEYBOARD != 0 && !home_key_registered_) {
+                lv_obj_add_event_cb(root_screen_, on_home_key,
+                                    static_cast<lv_event_code_t>(LV_EVENT_KEYBOARD), this);
+                home_key_registered_ = true;
+            }
+            return;
+        }
+    }
+#endif
     const bool complete = carousel_container_ && left_arrow_button_ && right_arrow_button_ &&
         std::all_of(carousel_elements_.begin(), carousel_elements_.end(),
                     [](lv_obj_t *element) { return element != nullptr; });

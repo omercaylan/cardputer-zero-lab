@@ -11,7 +11,7 @@
 namespace cp0_esc_exit_policy {
 
 inline constexpr std::uint32_t HINT_DELAY_MS = 500;
-inline constexpr std::uint32_t TERMINATE_DELAY_MS = 3000;
+inline constexpr std::uint32_t TERMINATE_DELAY_MS = 1200;
 inline constexpr std::uint32_t KILL_GRACE_MS = 3000;
 
 struct Decision

@@ -15,6 +15,7 @@
 #include <memory>
 #include <string>
 #include <vector>
+#include "model/grid_preferences.hpp"
 
 class Launch;
 
@@ -78,6 +79,42 @@ private:
         std::weak_ptr<StartupSoundAsyncState> state;
         int code = -1;
     };
+
+    static constexpr size_t kGridColumns = 6;
+    static constexpr size_t kGridCapacity = 2 * kGridColumns;
+    struct GridTile
+    {
+        lv_obj_t *card = nullptr;
+        lv_obj_t *icon = nullptr;
+        lv_obj_t *title = nullptr;
+    };
+    void create_grid(lv_obj_t *parent);
+    void style_grid_status_bar();
+    enum class GridCategory { Frequent, All, Favorites, Downloads };
+    void refresh_grid();
+    void change_grid_category(GridCategory category);
+    void toggle_grid_favorite();
+    void set_grid_search(bool enabled);
+    void open_grid_selection();
+    void handle_grid_key(const key_item &key);
+    static void on_grid_tab_clicked(lv_event_t *event) noexcept;
+    static void on_grid_search_clicked(lv_event_t *event) noexcept;
+    GridCategory grid_category_ = GridCategory::All;
+    std::array<lv_obj_t *, 4> grid_tabs_{};
+    lv_obj_t *grid_prompt_ = nullptr;
+    lv_obj_t *grid_empty_ = nullptr;
+    std::vector<size_t> grid_apps_;
+    launcher_ui::grid_preferences::Entries grid_preferences_;
+    std::string grid_query_;
+    bool grid_search_active_ = false;
+    bool grid_tabs_focused_ = false;
+    decltype(cp0_keyboard_get_input_context()) grid_previous_context_{};
+    int grid_previous_intercept_ = 0;
+    void move_grid_selection(int delta);
+    static void on_grid_clicked(lv_event_t *event) noexcept;
+    lv_obj_t *grid_ = nullptr;
+    lv_obj_t *grid_page_label_ = nullptr;
+    std::array<GridTile, kGridCapacity> grid_tiles_{};
 
     void create_app_container(lv_obj_t *parent);
     void switch_left();

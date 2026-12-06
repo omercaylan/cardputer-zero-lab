@@ -19,12 +19,12 @@ int main()
     decision = model.poll(1500, true, true);
     assert(decision.show_hint && !decision.force_home);
     model.clear_hint_ownership();
-    decision = model.poll(2600, true, true);
-    assert(!decision.show_hint);
+    decision = model.poll(2199, true, true);
+    assert(!decision.show_hint && !decision.force_home);
     assert(!model.release());
 
     assert(model.press(5000));
-    decision = model.poll(8000, true, true);
+    decision = model.poll(6200, true, true);
     assert(decision.show_hint && decision.force_home && decision.pause_timer);
     decision = model.poll(9000, true, true);
     assert(!decision.force_home);
@@ -37,9 +37,9 @@ int main()
 
     model.cancel();
     assert(model.press(UINT32_MAX - 1000));
-    decision = model.poll(499, true, true);
+    decision = model.poll(198, true, true);
     assert(decision.show_hint && !decision.force_home);
-    decision = model.poll(1999, true, true);
+    decision = model.poll(199, true, true);
     assert(decision.force_home);
     assert(model.release());
 

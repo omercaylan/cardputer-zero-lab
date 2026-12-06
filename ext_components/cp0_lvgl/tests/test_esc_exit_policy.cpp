@@ -17,13 +17,13 @@ int main()
     assert(!decision.show_hint && !decision.send_terminate);
     decision = policy.update(1500, true);
     assert(decision.show_hint && !decision.send_terminate);
-    decision = policy.update(3999, true);
+    decision = policy.update(2199, true);
     assert(!decision.send_terminate);
-    decision = policy.update(4000, true);
+    decision = policy.update(2200, true);
     assert(decision.send_terminate && !decision.send_kill);
-    decision = policy.update(6999, true);
+    decision = policy.update(5199, true);
     assert(!decision.send_kill);
-    decision = policy.update(7000, true);
+    decision = policy.update(5200, true);
     assert(decision.send_kill);
 
     cp0_esc_exit_policy::StateMachine released;
@@ -33,13 +33,13 @@ int main()
     decision = released.update(501, false);
     assert(decision.hide_hint);
     released.update(1000, true);
-    decision = released.update(3499, true);
+    decision = released.update(2199, true);
     assert(!decision.send_terminate);
 
     cp0_esc_exit_policy::StateMachine graceful;
     graceful.update(0, true);
-    graceful.update(3000, true);
-    decision = graceful.update(5500, true);
+    graceful.update(1200, true);
+    decision = graceful.update(4100, true);
     assert(!decision.send_kill);
     decision = graceful.finish();
     assert(decision.hide_hint);

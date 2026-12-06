@@ -67,6 +67,11 @@ void UILaunchPage::handle_home_key(lv_event_t *event)
     if (!elm)
         return;
 
+    if (grid_) {
+        handle_grid_key(*elm);
+        return;
+    }
+
     /* Text editors own printable keys, including F/X/Z/C.  This callback is
      * installed on the active screen, so it must not let those events leak
      * into launcher navigation while an editor has selected text context. */

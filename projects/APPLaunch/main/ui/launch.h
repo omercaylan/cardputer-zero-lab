@@ -7,6 +7,7 @@
 #pragma once
 
 #include "lvgl/lvgl.h"
+#include "app_registry.h"
 #include "cp0_lvgl_app.h"
 #include "app_directory_watcher.h"
 #include "ui_loading.h"
@@ -40,6 +41,8 @@ struct app
     std::string Name;
     std::string Icon;
     std::string Exec;
+    std::string catalog_key;
+    LauncherAppOrigin origin = LauncherAppOrigin::Builtin;
     std::function<void(Launch *)> launch;
 
     app(std::string name, std::string icon, std::string exec, bool terminal);
@@ -67,6 +70,8 @@ public:
     void select_previous_app();
     std::size_t app_count() const;
     std::size_t current_app_index() const;
+    const app *app_at_index(int index) const;
+    void select_app(size_t index);
     const app *carousel_slot_app(size_t slot) const;
     void launch_app();
 
@@ -85,7 +90,6 @@ private:
     void applications_reload();
     void rebuild_builtin_apps();
     int normalized_app_index(int index) const;
-    const app *app_at_index(int index) const;
 
     static void lv_go_back_home(void *arg) noexcept;
     static void esc_force_home_cb(void *user_data) noexcept;

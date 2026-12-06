@@ -142,6 +142,10 @@ UILaunchPage::UILaunchPage(Launch *launch)
 
 UILaunchPage::~UILaunchPage()
 {
+    if (grid_search_active_) {
+        cp0_keyboard_set_input_context(grid_previous_context_);
+        cp0_keyboard_set_lvgl_keypad_intercept(grid_previous_intercept_);
+    }
     startup_sound_state_->alive.store(false);
     *carousel_alive_ = false;
     navigation_.cancel_navigation();
@@ -234,6 +238,7 @@ void UILaunchPage::on_root_deleted(lv_event_t *event) noexcept
         *self->carousel_alive_ = false;
         self->carousel_elements_.fill(nullptr);
         self->carousel_container_ = nullptr;
+        self->grid_ = nullptr;
         self->left_arrow_button_ = nullptr;
         self->right_arrow_button_ = nullptr;
         self->home_key_registered_ = false;
@@ -305,6 +310,10 @@ void UILaunchPage::refresh_carousel()
     if (!launch_)
         return;
 
+    if (grid_) {
+        refresh_grid();
+        return;
+    }
     set_page_slider_position(launch_->current_app_index());
 
     for (size_t slot = 0; slot < launcher_carousel_layout::kPanelCount; ++slot) {

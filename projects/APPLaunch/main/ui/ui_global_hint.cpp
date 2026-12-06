@@ -11,7 +11,7 @@
  *
  * Behavior:
  *   (a) ESC held continuously for >= 0.5s -> show
- *       "Hold ESC 3s to return home". Short taps (released
+ *       "Hold ESC 1.2s to return home". Short taps (released
  *       before 0.5s) show nothing, so a quick "back" press inside
  *       an app no longer flashes the return-home toast.
  *   (b) Single press of SYM (physical "SYM" key on the M5

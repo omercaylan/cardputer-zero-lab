@@ -181,6 +181,11 @@ void Launch::launch_Exec(const std::string &exec, bool keep_root)
     ui_screensaver_set_foreground(1);
 }
 
+void Launch::select_app(size_t index)
+{
+    if (index < app_count()) current_app = static_cast<int>(index);
+}
+
 void Launch::select_next_app()
 {
     int next = normalized_app_index(current_app + 1);
@@ -268,7 +273,8 @@ void Launch::esc_force_home_cb(void *user_data) noexcept
     auto *self = static_cast<Launch *>(user_data);
     if (!self || !self->app_Page || LVGL_RUN_FLAGE == 0) return;
     try {
-        SLOGW("[HOME] ESC held for 3000 ms, forcing built-in page home");
+        SLOGW("[HOME] ESC held for %u ms, forcing built-in page home",
+              static_cast<unsigned>(EscHoldLifecycleModel::FORCE_HOME_DELAY_MS));
         self->go_back_home();
     } catch (...) {
     }

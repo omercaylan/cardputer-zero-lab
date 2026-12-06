@@ -33,6 +33,7 @@ void UILaunchPage::show_home_screen()
     stop_startup_presentation();
     if (!screen()) return;
     SLOGI("[HOME] loading launcher home screen");
+    if (grid_) refresh_grid();
     use_bold_home_title_font();
     lv_disp_load_scr(screen());
     bind_home_input_group();
