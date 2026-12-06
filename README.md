@@ -88,6 +88,45 @@ Installing the ARM64 binary at that path and using an environment-only
 service override restored the handover. The device reboot check was reported
 successful. Follow the [installation and troubleshooting guide](docs/custom-launcher/bugfixes/BUG-001-boot-splash-handover.md).
 
+### Install the prebuilt ARM64 preview
+
+1. On your computer, open the [GitHub Releases page](https://github.com/omercaylan/cardputer-zero-lab/releases)
+   and download `zero-grid-arm64.tar.gz`. Keep your Cardputer connected to the
+   network and make sure you can reach it over SSH before installing.
+2. On your computer, open a terminal in the download folder. Replace
+   `DEVICE_USER` and `DEVICE_IP` with your Cardputer login and IP address.
+
+   ```bash
+   scp zero-grid-arm64.tar.gz DEVICE_USER@DEVICE_IP:~/
+   ssh DEVICE_USER@DEVICE_IP
+   ```
+
+3. In the **Cardputer SSH session**, extract the archive and run the installer.
+   Start on the stock launcher. If you previously used the old executable-path
+   override, [remove it first](docs/custom-launcher/bugfixes/BUG-001-boot-splash-handover.md#recover-from-the-old-override-only-method).
+
+   ```bash
+   cd ~
+   tar -xzf zero-grid-arm64.tar.gz
+   cd zero-grid-arm64
+   bash install-device.sh
+   ```
+
+   The script checks the archive checksums, backs up the stock binary, and
+   starts Zero Grid. If it asks for your password, enter the device password.
+   Check the LCD before closing SSH. Keep the extracted directory for rollback.
+
+### Roll back with the release script
+
+In the **Cardputer SSH session**, paste:
+
+```bash
+cd ~/zero-grid-arm64 && bash rollback-device.sh
+```
+
+The script restores the verified backup and restarts the launcher. If the
+script is unavailable, use the manual steps below.
+
 ### Return to the original launcher
 
 Use this procedure if you installed Zero Grid at the stock executable path

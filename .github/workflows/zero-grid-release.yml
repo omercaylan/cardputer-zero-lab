@@ -1,0 +1,57 @@
+name: Zero Grid ARM64 preview
+
+on:
+  push:
+    tags: ['zero-grid-v*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build ARM64 launcher
+        run: |
+          set -euo pipefail
+          git submodule update --init SDK
+          sudo apt-get update
+          sudo apt-get install -y build-essential pkg-config python3-venv gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
+          python3 -m venv .venv
+          .venv/bin/pip install parse scons requests tqdm setuptools-rust paramiko scp
+          cd projects/APPLaunch
+          CONFIG_DEFAULT_FILE=linux_x86_cross_cp0_config_defaults.mk CONFIG_REPO_AUTOMATION=y ../../.venv/bin/scons -j"$(nproc)"
+          readelf -h dist/M5CardputerZero-APPLaunch | grep 'Machine:.*AArch64'
+      - name: Package launcher and recovery scripts
+        run: |
+          mkdir zero-grid-arm64
+          cp projects/APPLaunch/dist/M5CardputerZero-APPLaunch zero-grid-arm64/
+          cp scripts/custom-launcher/{install,rollback}-device.sh LICENSE zero-grid-arm64/
+          cp -r LICENSES zero-grid-arm64/
+          (cd zero-grid-arm64 && sha256sum M5CardputerZero-APPLaunch install-device.sh rollback-device.sh > SHA256SUMS)
+          tar -czf zero-grid-arm64.tar.gz zero-grid-arm64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: zero-grid-arm64
+          path: zero-grid-arm64.tar.gz
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: zero-grid-arm64
+      - name: Publish ARM64 preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$RELEASE_TAG" zero-grid-arm64.tar.gz --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --prerelease --title "Zero Grid ARM64 preview ($RELEASE_TAG)" \
+            --notes "ARM64 preview for Cardputer Zero Lite with the stock applaunch package. The archive includes install and rollback scripts. See the repository README for SSH setup and rollback. This is a preview."
