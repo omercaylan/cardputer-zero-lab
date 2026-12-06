@@ -50,6 +50,7 @@ measured.
 
 ## Permanent deployment status
 
-A later systemd user-service override started the grid executable, but the
-device UI was reported unresponsive after reboot. The override was disabled
-and the original launcher service was restored. The cause is unconfirmed.
+The maintainer traced the later reboot hang to the system splash loader's
+fixed launcher executable path and reported a successful physical reboot
+with the corrected deployment. See [BUG-001](bugfixes/BUG-001-boot-splash-handover.md)
+for diagnosis, installation, rollback, and the separate handover timings.

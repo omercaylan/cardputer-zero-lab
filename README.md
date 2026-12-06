@@ -62,16 +62,57 @@ eligible manually registered apps.
 | [docs/custom-launcher](docs/custom-launcher/) | [Build guide](docs/custom-launcher/build-guide.md), [architecture](docs/custom-launcher/current-architecture.md), and [hardware validation](docs/custom-launcher/hardware-validation.md) |
 | [docs/lab](docs/lab/) | Earlier [system benchmarks](docs/lab/benchmarks.md) and [optimization notes](docs/lab/optimization-journal.md) |
 
-## Hardware status
+## Performance vs. the original launcher
 
-The ARM64 build ran during a temporary trial on a physical Cardputer Zero Lite.
-In three runs per build, idle CPU was **5.50% of one core** for both launchers
-and the grid used **60 KiB** more median PSS. See the [measurement notes](docs/custom-launcher/hardware-validation.md)
-for test conditions and the limits of comparing different builds.
+Measured on one Cardputer Zero Lite, with three alternating runs per build.
+Values are medians. The original package was `applaunch 0.6.111`.
 
-**Use SDL2 for routine testing.** A later permanent service override left the
-device UI unresponsive and was rolled back to the stock launcher. The cause
-and reboot-safe deployment remain open.
+| Measurement | Original launcher | Zero Grid |
+| --- | ---: | ---: |
+| Process start to home-screen log | 2.330 s | 2.233 s |
+| SIGTERM to launcher process exit | 355.1 ms | 32.3 ms |
+| Idle CPU, display on (% of one core) | 5.50% | 5.50% |
+| Launcher memory (PSS) | 18.72 MiB | 18.78 MiB |
+
+Startup timing ends at the home-screen log. The build comparison does not
+isolate the effect of the grid alone or measure full system boot and shutdown.
+See the [raw measurements and methods](docs/custom-launcher/hardware-validation.md).
+
+## Hardware installation and boot splash
+
+**BUG-001 resolved on the tested device image.** A launcher installed under
+`~/.local/bin` could start successfully after a service restart and still leave
+the splash logo on the LCD after reboot. The system splash loader
+(`fb_load --keep-open`) detects the launcher at its stock executable path.
+Installing the ARM64 binary at that path and using an environment-only
+service override restored the handover. The device reboot check was reported
+successful. Follow the [installation and troubleshooting guide](docs/custom-launcher/bugfixes/BUG-001-boot-splash-handover.md).
+
+### Return to the original launcher
+
+Run this **on the Cardputer Zero over SSH**, as the same user who runs the
+launcher. The installation guide creates the `.original` backup on the device.
+This block checks that the backup exists before stopping the service.
+
+```bash
+(
+  set -e
+  launcher=/usr/share/APPLaunch/bin/M5CardputerZero-APPLaunch
+  sudo test -s "$launcher.original" || {
+    echo "Original backup missing. The launcher was left running." >&2
+    exit 1
+  }
+  systemctl --user stop APPLaunch.service
+  trap 'systemctl --user start APPLaunch.service' EXIT
+  sudo cp -a -- "$launcher.original" "$launcher"
+  rm -f -- "$HOME/.config/systemd/user/APPLaunch.service.d/90-zero-grid.conf"
+  systemctl --user daemon-reload
+)
+systemctl --user status APPLaunch.service --no-pager
+```
+
+If you only used the old `~/.local/bin` override and never replaced the stock
+binary, [remove only that override](docs/custom-launcher/bugfixes/BUG-001-boot-splash-handover.md#recover-from-the-old-override-only-method).
 
 ## Upstream and licensing
 
