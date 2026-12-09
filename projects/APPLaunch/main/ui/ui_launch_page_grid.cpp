@@ -7,12 +7,18 @@
 #include "launch.h"
 #include "keyboard_text_input.hpp"
 #include "launcher_toast.h"
+#include "model/lockscreen_wallpaper.hpp"
+#include "lvgl/src/draw/lv_image_decoder_private.h"
 #include "sample_log.h"
 
 #include <algorithm>
 #include <cctype>
+#include <cstdlib>
+#include <fstream>
 
 namespace {
+
+constexpr int kGridIconSize = 42;
 
 lv_obj_t *surface(lv_obj_t *parent, int x, int y, int width, int height,
                   unsigned color)
@@ -42,6 +48,54 @@ lv_obj_t *caption(lv_obj_t *parent, const char *text, int x, int y, int width,
     return label;
 }
 
+struct GridWallpaper
+{
+    std::vector<uint8_t> bytes;
+    lv_image_dsc_t image{};
+};
+
+void add_grid_wallpaper(lv_obj_t *parent)
+{
+    const char *configured = std::getenv("ZERO_GRID_WALLPAPER");
+    const auto home = lockscreen_wallpaper::home_directory();
+    const std::string path = configured && *configured
+        ? configured : home + "/.config/APPLaunch/grid-wallpaper.png";
+
+    // Read through the native filesystem so absolute user paths also work
+    // with an LVGL drive rooted in the installed application directory.
+    std::ifstream input(path, std::ios::binary | std::ios::ate);
+    const auto size = input.tellg();
+    if (size < 24 || size > 512 * 1024) return;
+    auto data = std::make_unique<GridWallpaper>();
+    data->bytes.resize(static_cast<size_t>(size));
+    input.seekg(0);
+    if (!input.read(reinterpret_cast<char *>(data->bytes.data()), size)) return;
+
+    constexpr std::array<uint8_t, 8> dimensions{0, 0, 1, 64, 0, 0, 0, 150};
+    if (!std::equal(dimensions.begin(), dimensions.end(), data->bytes.begin() + 16))
+        return;
+
+    data->image.header.magic = LV_IMAGE_HEADER_MAGIC;
+    data->image.header.cf = LV_COLOR_FORMAT_RAW_ALPHA;
+    data->image.data = data->bytes.data();
+    data->image.data_size = static_cast<uint32_t>(data->bytes.size());
+    lv_image_header_t header{};
+    if (lv_image_decoder_get_info(&data->image, &header) != LV_RESULT_OK ||
+        header.w != 320 || header.h != 150)
+        return;
+
+    auto *wallpaper = lv_image_create(parent);
+    lv_image_set_src(wallpaper, &data->image);
+    lv_obj_set_style_image_recolor(wallpaper, lv_color_black(), 0);
+    lv_obj_set_style_image_recolor_opa(wallpaper, LV_OPA_50, 0);
+    lv_obj_clear_flag(wallpaper, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_add_event_cb(wallpaper, [](lv_event_t *event) {
+        auto *owned = static_cast<GridWallpaper *>(lv_event_get_user_data(event));
+        lv_image_cache_drop(&owned->image);
+        delete owned;
+    }, LV_EVENT_DELETE, data.release());
+}
+
 std::string lower_ascii(std::string text)
 {
     for (char &character : text) {
@@ -60,20 +114,21 @@ void UILaunchPage::create_grid(lv_obj_t *parent)
     grid_ = surface(parent, 0, 0, 320, 150, 0x121923);
     lv_obj_set_style_bg_grad_color(grid_, lv_color_hex(0x080B11), 0);
     lv_obj_set_style_bg_grad_dir(grid_, LV_GRAD_DIR_VER, 0);
+    add_grid_wallpaper(grid_);
 
-    auto *bar = surface(grid_, 0, 0, 320, 38, 0x111823);
+    auto *bar = surface(grid_, 0, 0, 320, 34, 0x111823);
     lv_obj_set_style_bg_grad_color(bar, lv_color_hex(0x080D15), 0);
     lv_obj_set_style_bg_grad_dir(bar, LV_GRAD_DIR_VER, 0);
-    grid_prompt_ = caption(bar, "Applications", 9, 5, 216, LV_TEXT_ALIGN_LEFT);
-    grid_page_label_ = caption(bar, "", 276, 5, 35, LV_TEXT_ALIGN_RIGHT);
-    auto *search = caption(bar, "/ Search", 218, 5, 54, LV_TEXT_ALIGN_RIGHT);
+    grid_prompt_ = caption(bar, "Applications", 9, 2, 216, LV_TEXT_ALIGN_LEFT);
+    grid_page_label_ = caption(bar, "", 276, 2, 35, LV_TEXT_ALIGN_RIGHT);
+    auto *search = caption(bar, "/ Search", 218, 2, 54, LV_TEXT_ALIGN_RIGHT);
     lv_obj_add_flag(search, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_add_event_cb(search, on_grid_search_clicked, LV_EVENT_CLICKED, this);
-    surface(bar, 0, 19, 320, 1, 0x344351);
+    surface(bar, 0, 15, 320, 1, 0x344351);
 
     constexpr std::array names{"Frequent", "All", "Favorites", "Downloads"};
     for (size_t index = 0; index < names.size(); ++index) {
-        auto *tab = surface(bar, static_cast<int>(index * 80), 20, 80, 18, 0x243D55);
+        auto *tab = surface(bar, static_cast<int>(index * 80), 16, 80, 18, 0x243D55);
         lv_obj_add_flag(tab, LV_OBJ_FLAG_CLICKABLE);
         lv_obj_add_event_cb(tab, on_grid_tab_clicked, LV_EVENT_CLICKED, this);
         caption(tab, names[index], 0, 3, 80, LV_TEXT_ALIGN_CENTER);
@@ -83,9 +138,9 @@ void UILaunchPage::create_grid(lv_obj_t *parent)
 
     for (size_t slot = 0; slot < grid_tiles_.size(); ++slot) {
         auto &tile = grid_tiles_[slot];
-        const int x = 4 + 52 * static_cast<int>(slot % kGridColumns);
-        const int y = 41 + 54 * static_cast<int>(slot / kGridColumns);
-        tile.card = surface(grid_, x, y, 52, 50, 0x1B344D);
+        const int x = 2 + 64 * static_cast<int>(slot % kGridColumns);
+        const int y = 35 + 57 * static_cast<int>(slot / kGridColumns);
+        tile.card = surface(grid_, x, y, 60, 57, 0x1B344D);
         lv_obj_set_style_radius(tile.card, 5, 0);
         lv_obj_set_style_border_width(tile.card, 1, 0);
         lv_obj_set_style_border_color(tile.card, lv_color_hex(0x86CAFF), 0);
@@ -93,17 +148,21 @@ void UILaunchPage::create_grid(lv_obj_t *parent)
         lv_obj_add_flag(tile.card, LV_OBJ_FLAG_CLICKABLE);
         lv_obj_add_event_cb(tile.card, on_grid_clicked, LV_EVENT_CLICKED, this);
 
-        auto *frame = surface(tile.card, 10, 2, 30, 30, 0x354352);
-        lv_obj_set_style_radius(frame, 6, 0);
-        lv_obj_set_style_bg_grad_color(frame, lv_color_hex(0x10151F), 0);
+        auto *frame = surface(tile.card, 7, 0, 44, 44, 0x7B93AA);
+        lv_obj_set_style_bg_opa(frame, LV_OPA_60, 0);
+        lv_obj_set_style_bg_grad_color(frame, lv_color_hex(0x0B1119), 0);
+        lv_obj_set_style_bg_main_stop(frame, 0, 0);
+        lv_obj_set_style_bg_grad_stop(frame, 155, 0);
         lv_obj_set_style_bg_grad_dir(frame, LV_GRAD_DIR_VER, 0);
+        lv_obj_set_style_radius(frame, 6, 0);
         lv_obj_set_style_border_width(frame, 1, 0);
-        lv_obj_set_style_border_color(frame, lv_color_hex(0x687D90), 0);
+        lv_obj_set_style_border_color(frame, lv_color_hex(0xB6CFEB), 0);
+        lv_obj_set_style_border_opa(frame, LV_OPA_50, 0);
         lv_obj_set_style_pad_all(frame, 0, 0);
         tile.icon = lv_image_create(frame);
-        lv_obj_set_size(tile.icon, 24, 24);
+        lv_obj_set_size(tile.icon, kGridIconSize, kGridIconSize);
         lv_obj_center(tile.icon);
-        tile.title = caption(tile.card, "", 0, 34, 50, LV_TEXT_ALIGN_CENTER);
+        tile.title = caption(tile.card, "", 0, 44, 58, LV_TEXT_ALIGN_CENTER);
         lv_obj_set_height(tile.title, lv_font_get_line_height(&lv_font_montserrat_10));
     }
 
@@ -223,7 +282,7 @@ void UILaunchPage::refresh_grid()
             continue;
         }
         const app *item = launch_->app_at_index(static_cast<int>(grid_apps_[position]));
-        lv_image_set_src(tile.icon, home_icon_pool_.find(item->Icon, 24));
+        lv_image_set_src(tile.icon, home_icon_pool_.find(item->Icon, kGridIconSize));
         lv_image_set_inner_align(tile.icon, LV_IMAGE_ALIGN_CONTAIN);
         lv_label_set_text(tile.title, item->Name.c_str());
         lv_obj_clear_flag(tile.card, LV_OBJ_FLAG_HIDDEN);
@@ -233,15 +292,17 @@ void UILaunchPage::refresh_grid()
     }
 }
 
-void UILaunchPage::move_grid_selection(int delta)
+void UILaunchPage::move_grid_selection(int delta, bool allow_tab_focus)
 {
     const auto selected = std::find(grid_apps_.begin(), grid_apps_.end(), launch_->current_app_index());
     const auto current = static_cast<int>(selected - grid_apps_.begin());
     const bool above_first_row = delta == -static_cast<int>(kGridColumns) &&
-        (selected == grid_apps_.end() || current % kGridCapacity < kGridColumns);
+        (selected == grid_apps_.end() || current < kGridColumns);
     if (!grid_search_active_ && above_first_row) {
-        grid_tabs_focused_ = true;
-        refresh_grid();
+        if (allow_tab_focus) {
+            grid_tabs_focused_ = true;
+            refresh_grid();
+        }
         return;
     }
     if (selected == grid_apps_.end()) return;
@@ -361,7 +422,8 @@ void UILaunchPage::handle_grid_key(const key_item &key)
             change_grid_category(static_cast<GridCategory>(category - 1));
         } else if ((code == KEY_C || code == KEY_RIGHT) && category < last) {
             change_grid_category(static_cast<GridCategory>(category + 1));
-        } else if ((code == KEY_X || code == KEY_DOWN) && !grid_apps_.empty()) {
+        } else if ((code == KEY_X || code == KEY_DOWN) &&
+                   key.key_state == KBD_KEY_PRESSED && !grid_apps_.empty()) {
             grid_tabs_focused_ = false;
             refresh_grid();
         }
@@ -370,8 +432,14 @@ void UILaunchPage::handle_grid_key(const key_item &key)
     switch (code) {
     case KEY_Z: case KEY_LEFT: move_grid_selection(-1); break;
     case KEY_C: case KEY_RIGHT: move_grid_selection(1); break;
-    case KEY_F: case KEY_UP: move_grid_selection(-static_cast<int>(kGridColumns)); break;
-    case KEY_X: case KEY_DOWN: move_grid_selection(static_cast<int>(kGridColumns)); break;
+    case KEY_F:
+    case KEY_UP:
+        move_grid_selection(-static_cast<int>(kGridColumns), key.key_state == KBD_KEY_PRESSED);
+        break;
+    case KEY_X:
+    case KEY_DOWN:
+        if (key.key_state == KBD_KEY_PRESSED) move_grid_selection(static_cast<int>(kGridColumns));
+        break;
     default: break;
     }
 }

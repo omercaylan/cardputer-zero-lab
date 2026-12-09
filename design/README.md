@@ -12,7 +12,8 @@ scripts/custom-launcher/build-simulator.sh
 ZERO_HOME_LAYOUT=grid scripts/custom-launcher/run-simulator.sh
 ```
 
-Navigate with the arrow keys or F/X/Z/C. Press Enter to open the focused app.
+The current 5 × 2 layout uses 42 px icons. Navigate with the arrow keys or
+F/X/Z/C. Press Enter to open the focused app.
 The prototype reads the live app catalog, uses existing icon assets and launches
 through the existing lifecycle. Moving past the visible page reveals more apps
 when the catalog has them. Run the launcher without the environment variable
@@ -20,7 +21,7 @@ to open the original carousel.
 
 | Control | Action |
 | --- | --- |
-| F / Up from the top app row | Move focus to the category bar |
+| Fresh F / Up press from the first row of page 1 | Move focus to the category bar. On later pages, Up crosses to the previous page. |
 | Z/C or Left/Right in the category bar | Select the previous/next category |
 | X / Down or Enter in the category bar | Return focus to the current app list when it has entries |
 | Tab / Shift+Tab | Next / previous category |
@@ -48,6 +49,23 @@ existing battery and network indicators. The original launcher is still the
 default. The ARM64 device build can opt in with `ZERO_HOME_LAYOUT=grid` for temporary testing. See the hardware validation notes before changing the boot service.
 
 [Physical framebuffer capture and measurements](../docs/custom-launcher/hardware-validation.md)
+
+## Custom home wallpaper
+
+Place a **320 × 150 PNG** at `~/.config/APPLaunch/grid-wallpaper.png`.
+The launcher loads it at startup and dims it so labels stay readable.
+The status and category bars retain their own styling. Remove the file and
+restart to restore the default gradient.
+
+In WSL, set `ZERO_GRID_WALLPAPER` to an absolute path for a one-off preview:
+
+```bash
+ZERO_HOME_LAYOUT=grid ZERO_GRID_WALLPAPER="$HOME/Pictures/zero.png" \
+  scripts/custom-launcher/run-simulator.sh
+```
+
+On the device, copy the file to the default path as the launcher user, then
+run `systemctl --user restart APPLaunch.service` in the device SSH session.
 
 ## Downloads validation
 

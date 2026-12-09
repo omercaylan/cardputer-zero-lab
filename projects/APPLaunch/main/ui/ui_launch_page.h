@@ -80,7 +80,7 @@ private:
         int code = -1;
     };
 
-    static constexpr size_t kGridColumns = 6;
+    static constexpr size_t kGridColumns = 5;
     static constexpr size_t kGridCapacity = 2 * kGridColumns;
     struct GridTile
     {
@@ -110,7 +110,7 @@ private:
     bool grid_tabs_focused_ = false;
     decltype(cp0_keyboard_get_input_context()) grid_previous_context_{};
     int grid_previous_intercept_ = 0;
-    void move_grid_selection(int delta);
+    void move_grid_selection(int delta, bool allow_tab_focus = false);
     static void on_grid_clicked(lv_event_t *event) noexcept;
     lv_obj_t *grid_ = nullptr;
     lv_obj_t *grid_page_label_ = nullptr;

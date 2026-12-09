@@ -1,13 +1,14 @@
 # Cardputer Zero Lab
 
 A keyboard-first launcher experiment for the **M5Stack Cardputer Zero Lite**.
-The home screen fits a **6 × 2 app grid** on the native **320 × 170** LCD,
+The home screen fits a **5 × 2 app grid** on the native **320 × 170** LCD,
 with a smoke-blue status bar, a centered clock and a visible keyboard focus.
 The grid uses the existing Cardputer application catalog and launch lifecycle.
 
 <img src="design/previews/device-grid.png" alt="The Zero Grid launcher running on the Cardputer Zero Lite LCD" width="640">
 
-*Actual 320 × 170 framebuffer capture from the ARM64 hardware trial.*
+*Actual 320 × 170 framebuffer capture from the initial ARM64 trial.* See the
+[current five-column simulator preview](design/previews/sdl-grid.png).
 
 ## Try it in the SDL2 simulator
 
@@ -38,7 +39,7 @@ without `ZERO_HOME_LAYOUT=grid` opens the original carousel.
 | Key | Action |
 | --- | --- |
 | `F` / `X` / `Z` / `C` or arrow keys | Move up / down / left / right |
-| `F` from the top row | Move focus to the category bar |
+| `F` from the first row of page 1 | Move focus to the category bar |
 | `Z` / `C` in the category bar | Change category |
 | `X` or `Enter` in the category bar | Return focus to the apps |
 | `Enter` on an app | Open the selected app |
