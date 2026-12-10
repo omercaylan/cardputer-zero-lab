@@ -5,10 +5,10 @@ The home screen fits a **5 × 2 app grid** on the native **320 × 170** LCD,
 with a smoke-blue status bar, a centered clock and a visible keyboard focus.
 The grid uses the existing Cardputer application catalog and launch lifecycle.
 
-<img src="design/previews/device-grid.png" alt="The Zero Grid launcher running on the Cardputer Zero Lite LCD" width="640">
+<img src="design/previews/sdl-grid.png" alt="Zero Grid with five columns and large glossy icons at 320 by 170 pixels" width="640">
 
-*Actual 320 × 170 framebuffer capture from the initial ARM64 trial.* See the
-[current five-column simulator preview](design/previews/sdl-grid.png).
+*Current 320 × 170 SDL2 preview, enlarged for readability.* See the
+[hardware notes and initial LCD capture](docs/custom-launcher/hardware-validation.md).
 
 ## Try it in the SDL2 simulator
 
